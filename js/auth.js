@@ -1,0 +1,19 @@
+/* Role picker and demo sign-in for parents and judges. */
+/* ===== roles: parent / judge ===== */
+const DEMO_CODE='1234',JUDGE_PIN='2027';
+let role=null,auth={r:'',step:'pick',email:'',name:'',err:'',tries:0,until:0};
+const NAVP=[['reg','📝'],['my','👧'],['ideas','💡'],['map','🗺️']],NAVJ=[['judge','⚖️','scores'],['stand','🏆','j_stand'],['dash','📊','desk'],['map','🗺️']];
+const locked=()=>Date.now()<auth.until,fail=()=>{auth.tries++;if(auth.tries>=5){auth.until=Date.now()+30000;auth.tries=0}};
+function authView(){
+ const back=`<p><button class="link" data-act="arole">← ${t('a_back')}</button></p>`,err=auth.err?`<p class="err" role="alert">${auth.err}</p>`:'';
+ if(auth.step==='pick')return `<div style="text-align:center;margin:10px 0 22px"><h1 style="font-size:38px">${t('r_h')}</h1><p style="font-weight:500">${t('r_sub')}</p></div>
+ <div class="roles"><button class="rolecard lime" data-act="role" data-r="parent" style="--c:#ABD37A"><span class="rk">A<em>♥</em></span><span class="rk br">A<em>♥</em></span><span class="pair">${av(10,76)}${av(2,76)}</span><b>${t('r_p')}</b><small>${t('r_pd')}</small></button>
+ <button class="rolecard" data-act="role" data-r="judge" style="--c:#0A1B3A"><span class="rk">K<em>♠</em></span><span class="rk br">K<em>♠</em></span><span class="domewin">⚖️</span><b>${t('r_j')}</b><small>${t('r_jd')}</small></button></div>`;
+ if(auth.step==='email')return `<div class="authc panel">${back}<div class="card"><h1>👨‍👧 ${t('r_p')}</h1><label class="f" for="ae">${t('a_pe')}</label><input type="email" id="ae" autocomplete="email" inputmode="email" aria-invalid="${!!auth.err}" value="${esc(auth.email)}">${err}<p style="margin-top:14px"><button class="btn" data-act="psend">${t('a_pc')}</button></p></div></div>`;
+ if(auth.step==='code')return `<div class="authc panel">${back}<div class="card"><h1>✉️ ${t('a_code')}</h1><p class="mu">${t('a_sent')} <b>${esc(auth.email)}</b></p><input type="text" id="ac" inputmode="numeric" maxlength="4" autocomplete="one-time-code" aria-label="${t('a_code')}" style="font:800 30px var(--display);letter-spacing:.4em;text-align:center">${err}<p class="mu" style="font-size:13px">${t('a_demo')}</p><p style="display:flex;gap:10px;align-items:center"><button class="btn" data-act="pverify">${t('a_ver')}</button><button class="link" data-act="pemail">${t('a_pe')}</button></p></div></div>`;
+ return `<div class="authc panel">${back}<div class="card"><h1>⚖️ ${t('r_j')}</h1><label class="f" for="an">${t('a_jn')}</label><input type="text" id="an" maxlength="24" autocomplete="name" value="${esc(auth.name)}"><label class="f" for="ap">${t('a_pin')}</label><input type="password" id="ap" inputmode="numeric" maxlength="8" autocomplete="off">${err}<p class="mu" style="font-size:13px">${t('a_jdemo')}</p><p><button class="btn" data-act="jlogin">${t('a_in')}</button></p></div></div>`}
+function psend(){const v=$('#ae').value;auth.email=v.trim().toLowerCase();const e=emailErr(v);if(e){auth.err=e;return render()}auth.err='';auth.step='code';render()}
+function pverify(){if(locked()){auth.err=t('a_lock');return render()}if($('#ac').value.trim()!==DEMO_CODE){fail();auth.err=t('a_bad');return render()}login('parent')}
+function jlogin(){const n=$('#an').value.trim();auth.name=n;if(!n){auth.err=t('a_jname');return render()}if(locked()){auth.err=t('a_lock');return render()}if($('#ap').value!==JUDGE_PIN){fail();auth.err=t('a_jbad');return render()}jd.name=n.slice(0,24);login('judge')}
+function login(r){role=r;auth.err='';auth.tries=0;if(r==='parent'){lk=auth.email;draft={gn:'',gm:auth.email,kids:[newKid()]};step=1;view=db.kids.some(k=>k.gEmail===lk)?'my':'reg'}else{view='judge';jd.view='enter';jd.proj=false}log('SIGN-IN '+r,'—');save();chatOpen=false;render();chatRender()}
+function logout(){role=null;auth={r:'',step:'pick',email:'',name:'',err:'',tries:0,until:0};lk='';step=1;draft={gn:'',gm:'',kids:[newKid()]};chatOpen=false;sess=[];render();chatRender()}
